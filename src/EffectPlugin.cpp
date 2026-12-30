@@ -107,3 +107,4 @@ void MyEffect::process(const float** inputBuffers, float** outputBuffers, int nu
         *pfOutBuffer1++ = fOut1;
     }
 }
+//test
