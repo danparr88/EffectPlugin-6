@@ -37,14 +37,16 @@ extern "C" {
             {   "Param 5",  Parameter::ROTARY, 0.0, 1.0, 0.0, AUTO_SIZE  },
             {   "Param 6",  Parameter::ROTARY, 0.0, 1.0, 0.0, AUTO_SIZE  },
             {   "Param 7",  Parameter::ROTARY, 0.0, 1.0, 0.0, AUTO_SIZE  },
-            {   "Param 8",  Parameter::ROTARY, 0.0, 1.0, 0.0, AUTO_SIZE  },
-            {   "Param 9",  Parameter::ROTARY, 0.0, 1.0, 0.0, AUTO_SIZE  },
+            { "LPF Cutoff", Parameter::ROTARY, 0.0, 1.0, 0.0, AUTO_SIZE },
+            { "Bypass", Parameter::TOGGLE, 0.0, 1.0, 0.0, { 250, 232, 50, 16 } },
+            { "HPF Cutoff", Parameter::ROTARY, 0.0, 1.0, 0.0, { 325, 150, 50, 80 } },
+            { "Bypass", Parameter::TOGGLE, 0.0, 1.0, 0.0, { 325, 232, 50, 16 } },
         };
 
         const Presets PRESETS = {
-            { "Preset 1", { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
-            { "Preset 2", { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
-            { "Preset 3", { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+            { "Preset 1", { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+            { "Preset 2", { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+            { "Preset 3", { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
         };
 
         return (APDI::Effect*)new MyEffect(CONTROLS, PRESETS);
@@ -91,17 +93,30 @@ void MyEffect::process(const float** inputBuffers, float** outputBuffers, int nu
     float *pfOutBuffer0 = outputBuffers[0], *pfOutBuffer1 = outputBuffers[1];
     
     //float fGain = parameters[0];
+    float fCutoff = 50.0f * std::pow(60.0f, parameters[8]);
+    bool bypassFilter = parameters[9] >= 0.5f;
+
+    filterL.setCutoff(fCutoff, getSampleRate());
+    filterR.setCutoff(fCutoff, getSampleRate());
+
     
     while(numSamples--)
     {
         // Get sample from input
         fIn0 = *pfInBuffer0++;
         fIn1 = *pfInBuffer1++;
-        
-        // Add your effect processing here
-        fOut0 = fIn0;
-        fOut1 = fIn1;
-        
+        if (bypassFilter)
+        {
+            //bypass LPF
+            fOut0 = fIn0;
+            fOut1 = fIn1;
+        }
+        else
+        {
+            // Add your effect processing here
+            fOut0 = filterL.process(fIn0);
+            fOut1 = filterR.process(fIn1);
+        }
         // Copy result to output
         *pfOutBuffer0++ = fOut0;
         *pfOutBuffer1++ = fOut1;
